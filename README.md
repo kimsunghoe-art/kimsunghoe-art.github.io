@@ -81,7 +81,7 @@
 ---
 
 ### 3. 「지도자」 (개인 프로젝트, 제작 중)
-- 한 줄 소개: (직접 한 줄)
+- 한 줄 소개: 저의 첫 생각 (내가 해도 이것보다 정치를 잘하겠다)에서 시작된 작풉입니다.
 - 링크: <a class="btn" href="https://kimsunghoe-art.github.io/jidoja/">플레이해 보기</a>
 
 ![지도자 타이틀 화면](assets/img/jidoja-title.jpg)
@@ -91,7 +91,7 @@
 ---
 
 ### 4. FT-17 기동 시험장 (개인 프로젝트)
-- 한 줄 소개: (직접 한 줄)
+- 한 줄 소개: 스타크레프트식 유닛을 구현하고 싶어 한번 게임을 만들어 봤습니다
 - 링크: <a class="btn" href="https://kimsunghoe-art.github.io/ft17/">열어 보기</a>
 
 ![FT-17 기동 시험장 화면](assets/img/ft17-field.jpg)
