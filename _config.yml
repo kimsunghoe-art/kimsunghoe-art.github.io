@@ -1,0 +1,12 @@
+title: 김승회 포트폴리오
+lang: ko
+markdown: kramdown
+plugins:
+  - jekyll-readme-index
+exclude:
+  - ft17/README.md
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

@@ -1,0 +1,179 @@
+{
+ "order": [
+  "N",
+  "NE",
+  "E",
+  "SE",
+  "S",
+  "SW",
+  "W",
+  "NW"
+ ],
+ "hull_frames": 4,
+ "turret_frames": [
+  "idle",
+  "fire0",
+  "fire1",
+  "fire2"
+ ],
+ "sizes": {
+  "64": {
+   "hull_frame": 64,
+   "turret_frame": 56,
+   "turret_pivot": [
+    28.0,
+    28.0
+   ],
+   "anchor": {
+    "f": {
+     "N": [
+      32.0,
+      22.32
+     ],
+     "NE": [
+      38.46,
+      24.11
+     ],
+     "E": [
+      41.13,
+      25.66
+     ],
+     "SE": [
+      38.46,
+      32.75
+     ],
+     "S": [
+      32.0,
+      34.54
+     ],
+     "SW": [
+      25.54,
+      32.75
+     ],
+     "W": [
+      22.87,
+      28.43
+     ],
+     "NW": [
+      25.54,
+      24.11
+     ]
+    },
+    "m": {
+     "N": [
+      32.0,
+      22.27
+     ],
+     "NE": [
+      38.46,
+      24.06
+     ],
+     "E": [
+      41.13,
+      25.57
+     ],
+     "SE": [
+      38.46,
+      32.7
+     ],
+     "S": [
+      32.0,
+      34.49
+     ],
+     "SW": [
+      25.54,
+      32.7
+     ],
+     "W": [
+      22.87,
+      28.38
+     ],
+     "NW": [
+      25.54,
+      24.06
+     ]
+    }
+   }
+  },
+  "128": {
+   "hull_frame": 128,
+   "turret_frame": 112,
+   "turret_pivot": [
+    56.0,
+    56.0
+   ],
+   "anchor": {
+    "f": {
+     "N": [
+      64.0,
+      44.64
+     ],
+     "NE": [
+      76.92,
+      48.22
+     ],
+     "E": [
+      82.27,
+      51.31
+     ],
+     "SE": [
+      76.92,
+      65.51
+     ],
+     "S": [
+      64.0,
+      69.09
+     ],
+     "SW": [
+      51.08,
+      65.51
+     ],
+     "W": [
+      45.73,
+      56.86
+     ],
+     "NW": [
+      51.08,
+      48.22
+     ]
+    },
+    "m": {
+     "N": [
+      64.0,
+      44.54
+     ],
+     "NE": [
+      76.92,
+      48.12
+     ],
+     "E": [
+      82.27,
+      51.13
+     ],
+     "SE": [
+      76.92,
+      65.4
+     ],
+     "S": [
+      64.0,
+      68.98
+     ],
+     "SW": [
+      51.08,
+      65.4
+     ],
+     "W": [
+      45.73,
+      56.76
+     ],
+     "NW": [
+      51.08,
+      48.12
+     ]
+    }
+   }
+  }
+ },
+ "how_to_draw": "draw order: hull shadow, turret shadow, hull, turret. turret top-left = hull top-left + anchor[variant][hull_direction] - turret_pivot. The turret faces any of the 8 directions on its own; fire0..fire2 are its attack frames (female: MG burst, loop fire0-fire1-fire2; male: 37 mm shot with recoil, then back to idle).",
+ "wreck": "ft17_<v>_wreck_<n>px.png: the destroyed tank, hull and turret in one piece, one frame per direction (rows N..NW), same frame size and centre as the hull; swap the hull+turret for it when the tank dies (draw your own explosion / smoke over it)."
+}

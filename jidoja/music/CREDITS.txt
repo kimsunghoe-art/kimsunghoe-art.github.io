@@ -1,0 +1,41 @@
+지도자 — 배경 음악 크레딧
+
+곡 (작곡가 모두 저작권 보호 기간이 끝남) / 악보: Mutopia Project (https://www.mutopiaproject.org), 라이선스 "Public Domain"인 판만 씀
+
+  title.mp3    쇼팽  전주곡 c단조 Op.28-20 (피아노)          Mutopia #472
+  ipdong.mp3   쇼팽  전주곡 c단조 Op.28-20 (현악으로 연주)    Mutopia #472
+  unease.mp3   쇼팽  전주곡 e단조 Op.28-4 (피아노)           Mutopia #468
+  office.mp3   사티  짐노페디 1번 (피아노)                   Mutopia #37
+  other.mp3    사티  짐노페디 2번 (피아노)                   Mutopia #38
+  meeting.mp3  사티  짐노페디 3번 (피아노)                   Mutopia #39
+  dark.mp3     그리그  「오세의 죽음」 페르 귄트 모음곡 1번 Op.46-2 (현악)   Mutopia #247
+  news.mp3     바흐  관현악 모음곡 3번 BWV 1068 중 Air — Ross Keenum의 4성부 편곡판(Public Domain)을 현악으로 연주   Mutopia #461
+               (관현악 원판 Mutopia #242는 CC BY-SA라서 쓰지 않음)
+  ipchun.mp3   바흐  평균율 클라비어곡집 1권 전주곡 C장조 BWV 846 (피아노)   Mutopia #5
+
+만든 방법
+  LilyPond 2.24.4로 악보를 MIDI로 뽑음 (반복은 펼침, 쇼팽은 셈여림을 살림)
+  → 빠르기를 원래보다 4~16% 느리게, 셈여림 폭을 좁게, 사티·바흐 피아노 곡은 마디마다 페달
+  → FluidSynth 2.6.2로 FluidR3 GM 사운드폰트를 써서 연주 (홀 울림 조금)
+  → FFmpeg로 앞뒤 무음 정리, 고음을 살짝 부드럽게, 곡마다 -20 LUFS로 맞춰 mp3
+
+악기 소리: FluidR3_GM.sf2
+  Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>, 2008 Toby Smithe
+  (Debian 패키지 fluid-soundfont-gm 3.1-6에서 받음)
+
+  MIT License
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+  and associated documentation files (the "Software"), to deal in the Software without restriction,
+  including without limitation the rights to use, copy, modify, merge, publish, distribute,
+  sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or
+  substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+  NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

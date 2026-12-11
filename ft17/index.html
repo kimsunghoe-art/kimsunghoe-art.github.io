@@ -1,0 +1,853 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body>
+<title>FT-17 기동 시험장</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: a field-test console. Live range (canvas) beside an orders panel; inspector and notes below. One dark world on purpose. */
+:root {
+  --bg: #14130e;          /* night-time range, olive black */
+  --panel: #1d1c15;
+  --panel-2: #26241b;
+  --line: #3b3829;
+  --fg: #e8e2cc;
+  --muted: #a49e86;
+  --brass: #d6a443;       /* accent: brass shell casing */
+  --brass-dim: #8a6a2b;
+  --select: #74d66b;      /* semantic: unit selection (RTS convention) */
+  --danger: #e2583b;      /* semantic: damage */
+  --f-display: "Black Han Sans", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --f-body: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
+.page { max-width: 1240px; margin: 0 auto; padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 4vw, 40px); letter-spacing: .01em; margin: 0; line-height: 1.1; }
+h1 small { font-family: var(--f-mono); font-size: 13px; color: var(--brass); letter-spacing: .12em; margin-left: 10px; vertical-align: middle; }
+header p { margin: 0; color: var(--muted); max-width: 70ch; }
+h2 { font-family: var(--f-display); font-weight: 400; font-size: 22px; margin: 0; text-wrap: balance; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--brass); }
+
+.range { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .range { grid-template-columns: minmax(0, 1fr); } }
+.field-wrap { background: #0d0c09; border: 1px solid var(--line); border-radius: 4px; padding: 8px; min-width: 0; display: grid; gap: 8px; }
+.field-box { display: flex; justify-content: center; overflow: hidden; }
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; touch-action: none; }
+#field { cursor: default; }
+#field.attack { cursor: crosshair; }
+.status { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); padding: 0 4px; }
+.status b { color: var(--fg); font-weight: 500; }
+.status .mode-a { color: var(--danger); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; display: grid; }
+.panel section { padding: 14px 14px 16px; display: grid; gap: 10px; border-top: 1px solid var(--line); }
+.panel section:first-child { border-top: 0; }
+.panel h3 { margin: 0; font-size: 12px; font-family: var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); font-weight: 500; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.seg button { flex: 1; }
+button { font: inherit; font-size: 13px; color: var(--fg); background: var(--panel-2); border: 0; padding: 7px 10px; cursor: pointer; }
+button:hover { background: #312e22; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+button[aria-pressed="true"] { background: var(--brass); color: #1a1509; font-weight: 700; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.btns button { border: 1px solid var(--line); border-radius: 3px; }
+.btn-attack[aria-pressed="true"] { background: var(--danger); color: #fff; }
+.sound-row { display: flex; align-items: center; gap: 10px; }
+.sound-row button { border: 1px solid var(--line); border-radius: 3px; flex: none; }
+.sound-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--brass); }
+.hint { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+label.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--brass); width: 16px; height: 16px; }
+.sel-list { font-family: var(--f-mono); font-size: 12px; display: grid; gap: 6px; min-height: 40px; }
+.sel-list .u { background: var(--panel-2); border-left: 3px solid var(--select); padding: 6px 8px; display: grid; gap: 2px; }
+.sel-list .u b { font-family: var(--f-body); font-size: 13px; }
+.sel-list .empty { color: var(--muted); font-family: var(--f-body); font-size: 13px; }
+.keys { font-size: 13px; color: var(--muted); display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.keys kbd { font-family: var(--f-mono); font-size: 11px; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; }
+
+.inspector { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .inspector { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.ctl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.ctl { display: grid; gap: 6px; align-content: start; }
+.ctl > span { font-size: 12px; font-family: var(--f-mono); color: var(--muted); letter-spacing: .06em; }
+.compass { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 30px); gap: 3px; }
+.compass button { padding: 0; font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line); border-radius: 3px; }
+.compass .hub { background: transparent; border: 0; display: grid; place-items: center; color: var(--muted); font-size: 10px; }
+#insp { width: 100%; max-width: 420px; background: #0d0c09; border: 1px solid var(--line); border-radius: 3px; }
+.readout { font-family: var(--f-mono); font-size: 12px; color: var(--muted); background: #0f0e0a; border: 1px solid var(--line); border-radius: 3px; padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 0; }
+.sheets { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.sheets figure { margin: 0; display: grid; gap: 4px; min-width: 0; max-width: 100%; }
+.sheets img { image-rendering: pixelated; background: #2b281e; border: 1px solid var(--line); max-width: 100%; height: auto; }
+.sheets figcaption { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+
+.gif-card img { width: 100%; max-width: 100%; height: auto; image-rendering: pixelated; border-radius: 3px; border: 1px solid var(--line); background: #0d0c09; }
+.notes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 900px) { .notes { grid-template-columns: minmax(0, 1fr); } }
+.notes p, .notes li { color: var(--muted); max-width: 66ch; }
+.notes ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.loading { font-family: var(--f-mono); color: var(--muted); padding: 30px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="page">
+  <header>
+    <h1>FT-17 기동 시험장 <small>RENAULT FT · 1918</small></h1>
+    <p>Blender 모델에서 뽑은 차체·포탑 레이어 스프라이트를 실제로 움직여 보는 곳입니다. 차체는 8방향 × 주행 4프레임, 포탑은 차체와 따로 8방향 × 대기·공격 3프레임입니다.</p>
+  </header>
+
+  <div class="range">
+    <div class="field-wrap">
+      <div class="field-box" id="fieldBox"><canvas id="field" width="480" height="300" aria-label="전차 시험장. 클릭으로 선택, 우클릭 또는 탭으로 이동·공격"></canvas></div>
+      <div class="status" id="status"><span>로딩 중…</span></div>
+    </div>
+
+    <aside class="panel" aria-label="명령 패널">
+      <section>
+        <h3>스프라이트</h3>
+        <div class="seg" role="group" aria-label="스프라이트 크기">
+          <button id="sz64" aria-pressed="true">64 px</button>
+          <button id="sz128" aria-pressed="false">128 px</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="optShadow" checked> 그림자</label>
+        <label class="chk"><input type="checkbox" id="optAuto" checked> 사거리 안 표적 자동 공격</label>
+        <label class="chk"><input type="checkbox" id="optReturn" checked> 진지 반격 (전차가 피해를 입음)</label>
+        <label class="chk"><input type="checkbox" id="optDebug"> 앵커 · 프레임 경계 표시</label>
+      </section>
+      <section>
+        <h3>소리</h3>
+        <div class="sound-row">
+          <button id="sndOn" aria-pressed="true">소리 켜짐</button>
+          <input type="range" id="sndVol" min="0" max="100" value="70" aria-label="음량">
+        </div>
+        <p class="hint" id="sndHint">화면을 한 번 누르면 소리가 시작됩니다. 기관총·37 mm 포·폭발·엔진·포탑 선회 소리는 모두 브라우저에서 합성합니다.</p>
+      </section>
+      <section>
+        <h3>명령</h3>
+        <div class="btns">
+          <button id="cmdAttack" class="btn-attack" aria-pressed="false">공격 지점 (A)</button>
+          <button id="cmdStop">정지 (S)</button>
+          <button id="cmdAll">전체 선택</button>
+        </div>
+        <div class="btns">
+          <button id="addF">+ 암컷</button>
+          <button id="addM">+ 수컷</button>
+          <button id="resetT">표적 재배치</button>
+          <button id="cmdKill">선택 전차 파괴</button>
+        </div>
+      </section>
+      <section>
+        <h3>선택된 전차</h3>
+        <div class="sel-list" id="selList"><div class="empty">전차를 클릭하거나 드래그로 묶어 선택하세요.</div></div>
+      </section>
+      <section>
+        <h3>조작</h3>
+        <ul class="keys">
+          <li>클릭 · 드래그: 선택 (<kbd>Shift</kbd> 추가)</li>
+          <li>우클릭 땅: 이동 · 우클릭 표적: 공격</li>
+          <li><kbd>A</kbd> + 클릭: 그 지점 사격</li>
+          <li>휴대폰: 탭 선택 → 땅·표적 탭으로 명령</li>
+          <li><kbd>S</kbd> 정지 · <kbd>Esc</kbd> 선택 해제</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <section class="inspector" aria-labelledby="inspT">
+    <div class="card">
+      <div><div class="eyebrow">Frame inspector</div><h2 id="inspT">프레임 검사기</h2></div>
+      <div class="ctl-grid">
+        <div class="ctl"><span>전차</span>
+          <div class="seg" role="group"><button id="ivF" aria-pressed="true">암컷</button><button id="ivM" aria-pressed="false">수컷</button></div>
+        </div>
+        <div class="ctl"><span>상태</span>
+          <div class="seg" role="group"><button id="isLive" aria-pressed="true">정상</button><button id="isDead" aria-pressed="false">파괴</button></div>
+        </div>
+        <div class="ctl"><span>재생</span>
+          <div class="btns"><button id="pDrive" aria-pressed="false">주행</button><button id="pFire" aria-pressed="false">사격</button><button id="pSpin" aria-pressed="false">포탑 회전</button></div>
+        </div>
+        <div class="ctl"><span>차체 방향</span><div class="compass" id="cHull"></div></div>
+        <div class="ctl"><span>포탑 방향</span><div class="compass" id="cTur"></div></div>
+        <div class="ctl"><span>주행 프레임</span><div class="seg" role="group" id="fDrive"></div></div>
+        <div class="ctl"><span>포탑 프레임</span><div class="seg" role="group" id="fTur"></div></div>
+      </div>
+      <canvas id="insp" width="200" height="200" aria-label="선택한 프레임 조합 확대"></canvas>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="card">
+      <div><div class="eyebrow">Sprite sheets</div><h2>시트 원본</h2></div>
+      <p style="margin:0;color:var(--muted)">세로가 방향 N → NE → E → SE → S → SW → W → NW, 가로가 프레임입니다. 차체는 주행 0–3, 포탑은 idle · fire0 · fire1 · fire2.</p>
+      <div class="sheets" id="sheets"></div>
+    </div>
+  </section>
+
+  <section class="card gif-card" aria-labelledby="gifT">
+    <div><div class="eyebrow">Recorded demo</div><h2 id="gifT">순찰 · 조준 · 사격 데모</h2></div>
+    <img src="preview/ft17_combat_demo.gif" alt="FT-17 암컷과 수컷이 팔각형 경로로 순찰하며 가운데 모래주머니 진지를 포탑으로 조준하고 사격하는 애니메이션" loading="lazy">
+  </section>
+
+  <section class="notes card" aria-labelledby="noteT">
+    <div>
+      <div class="eyebrow">Integration</div>
+      <h2 id="noteT">게임에 넣을 때</h2>
+      <ol>
+        <li>차체 그림자 → 포탑 그림자 → 차체 → 포탑 순서로 그립니다.</li>
+        <li>포탑 왼쪽 위 = 차체 왼쪽 위 + 앵커[차체 방향] − 포탑 중심.</li>
+        <li>포탑 방향은 차체와 무관하게 표적 쪽으로 한 칸(45°)씩 돌립니다.</li>
+        <li>주행 프레임은 이동 거리로 넘깁니다. 64 px 기준 약 0.76 px마다 한 프레임이면 궤도가 미끄러지지 않습니다.</li>
+        <li>암컷은 fire0 → fire1 → fire2 를 반복하면 연사, 수컷은 fire0 → fire1 → fire2 후 idle 로 한 발입니다.</li>
+        <li>파괴되면 차체·포탑 대신 파괴 시트(방향별 1프레임, 차체와 같은 크기·중심)를 그리고, 폭발과 연기는 그 위에 따로 그립니다.</li>
+      </ol>
+    </div>
+    <pre class="readout" id="anchorDump"></pre>
+  </section>
+</div>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------- data (from ft17_layers.json)
+const LAYERS = {"64":{"hull":64,"tur":56,"pivot":[28.0,28.0],"anchor":{"f":{"N":[32.0,22.32],"NE":[38.46,24.11],"E":[41.13,25.66],"SE":[38.46,32.75],"S":[32.0,34.54],"SW":[25.54,32.75],"W":[22.87,28.43],"NW":[25.54,24.11]},"m":{"N":[32.0,22.27],"NE":[38.46,24.06],"E":[41.13,25.57],"SE":[38.46,32.7],"S":[32.0,34.49],"SW":[25.54,32.7],"W":[22.87,28.38],"NW":[25.54,24.06]}}},"128":{"hull":128,"tur":112,"pivot":[56.0,56.0],"anchor":{"f":{"N":[64.0,44.64],"NE":[76.92,48.22],"E":[82.27,51.31],"SE":[76.92,65.51],"S":[64.0,69.09],"SW":[51.08,65.51],"W":[45.73,56.86],"NW":[51.08,48.22]},"m":{"N":[64.0,44.54],"NE":[76.92,48.12],"E":[82.27,51.13],"SE":[76.92,65.4],"S":[64.0,68.98],"SW":[51.08,65.4],"W":[45.73,56.76],"NW":[51.08,48.12]}}}};
+const ORDER = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const TFR = ['idle', 'fire0', 'fire1', 'fire2'];
+const SIN_EL = Math.sin(42 * Math.PI / 180);       // the render camera's 42 deg: ground depth is foreshortened on screen
+const STEP_PX = 0.76;                               // one drive frame = 1/4 track link (67 mm) at 64 px scale
+const VARS = {
+  f: { name: '암컷', arm: '8 mm 호치키스 기관총', range: 74, seq: ['fire0', 'fire1', 'fire2', 'fire1', 'fire0', 'fire2'], seqMs: 60, shotAt: [0, 2, 4], cool: 0.5, dmg: 3, muzzle: 17 },
+  m: { name: '수컷', arm: '37 mm 퓌토 포', range: 112, seq: ['fire0', 'fire1', 'fire2'], seqMs: 95, shotAt: [0], cool: 1.6, dmg: 34, muzzle: 22 },
+};
+const FIELD_W = 480, FIELD_H = 300;                 // screen size at 64 px scale
+const GROUND_H = FIELD_H / SIN_EL;
+
+// ---------------------------------------------------------------- helpers
+const $ = (id) => document.getElementById(id);
+const mod = (a, n) => ((a % n) + n) % n;
+function dirFromVec(dx, dy) { const deg = Math.atan2(-dy, dx) * 180 / Math.PI; return mod(Math.round((90 - deg) / 45), 8); }
+function vecFromDir(i) { const r = (90 - i * 45) * Math.PI / 180; return [Math.cos(r), -Math.sin(r)]; }
+function turnToward(cur, want) { const d = mod(want - cur, 8); return d === 0 ? cur : mod(cur + (d <= 4 ? 1 : -1), 8); }
+function dirDiff(a, b) { const d = mod(a - b, 8); return Math.min(d, 8 - d); }
+let seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = src; }); }
+function disc(ctx, cx, cy, r, ry) { ry = ry ?? r; for (let y = -Math.round(ry); y <= Math.round(ry); y++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry)))); ctx.fillRect(Math.round(cx) - w, Math.round(cy) + y, 2 * w + 1, 1); } }
+function ring(ctx, cx, cy, rx, ry) { const n = Math.max(24, Math.round(rx * 5)); for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n; ctx.fillRect(Math.round(cx + rx * Math.cos(a)), Math.round(cy + ry * Math.sin(a)), 1, 1); } }
+
+// ---------------------------------------------------------------- sound (synthesised with Web Audio, no files)
+const SFX = (() => {
+  let ac = null, master = null, noise = null, eng = null, on = true, vol = 0.7;
+  const last = {};
+  function init() {
+    if (ac || !on) return;
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5;
+    master = ac.createGain(); master.gain.value = vol; master.connect(comp); comp.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // engine bed: two detuned saws (the FT's 4-cylinder Renault) + track clatter gated at the link rate
+    const g = ac.createGain(); g.gain.value = 0; g.connect(master);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 240; lp.connect(g);
+    const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 38;
+    const o2 = ac.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 57.5;
+    o1.connect(lp); o2.connect(lp);
+    const ns = ac.createBufferSource(); ns.buffer = noise; ns.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 1.4;
+    const gate = ac.createGain(); gate.gain.value = 0.5;
+    const lfo = ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 9;
+    const lg = ac.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(gate.gain);
+    const clat = ac.createGain(); clat.gain.value = 0.28;
+    ns.connect(bp); bp.connect(gate); gate.connect(clat); clat.connect(g);
+    o1.start(); o2.start(); ns.start(); lfo.start();
+    eng = { g, o1, o2, lfo };
+  }
+  function ready() { if (!on) return false; init(); if (!ac) return false; if (ac.state === 'suspended') ac.resume(); return true; }
+  function limit(key, ms) { const t = performance.now(); if (last[key] && t - last[key] < ms) return false; last[key] = t; return true; }
+  function out(pan) {
+    if (!ac.createStereoPanner) return master;
+    const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)); p.connect(master); return p;
+  }
+  function nz(dur, type, freq, q, gain, pan, t0 = 0, attack = 0.002) {
+    const t = ac.currentTime + t0, s = ac.createBufferSource(); s.buffer = noise; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(out(pan)); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+  function tone(type, f0, f1, dur, gain, pan, t0 = 0) {
+    const t = ac.currentTime + t0, o = ac.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out(pan)); o.start(t); o.stop(t + dur + 0.05);
+  }
+  return {
+    unlock() { ready(); },
+    get on() { return on; },
+    set on(v) { on = v; if (master) master.gain.setTargetAtTime(v ? vol : 0, ac.currentTime, 0.05); if (v) ready(); },
+    set volume(v) { vol = v; if (master && on) master.gain.setTargetAtTime(v, ac.currentTime, 0.05); },
+    mg(pan) {                                   // 8 mm Hotchkiss: sharp crack + action clack
+      if (!ready()) return;
+      nz(0.07, 'bandpass', 1500 + Math.random() * 400, 0.9, 0.55, pan);
+      nz(0.025, 'highpass', 3600, 0.7, 0.35, pan);
+      tone('square', 170, 80, 0.04, 0.1, pan);
+    },
+    cannon(pan) {                               // 37 mm Puteaux: thump, blast and a short slap-back
+      if (!ready()) return;
+      tone('sine', 150, 36, 0.5, 0.9, pan);
+      nz(0.65, 'lowpass', 750, 0.7, 0.85, pan);
+      nz(0.07, 'highpass', 2600, 0.7, 0.45, pan);
+      nz(0.55, 'lowpass', 380, 0.5, 0.18, pan, 0.13);
+    },
+    weapon(v, pan) { v === 'f' ? this.mg(pan) : this.cannon(pan); },
+    nest(pan) {                                 // the enemy nest's MG: lower and drier than the FT's
+      if (!ready() || !limit('nest', 40)) return;
+      nz(0.06, 'bandpass', 1050 + Math.random() * 250, 1, 0.3, pan);
+      tone('square', 130, 65, 0.035, 0.06, pan);
+    },
+    boom(pan, big) {                            // shell burst / a nest going up
+      if (!ready()) return;
+      tone('sine', big ? 85 : 110, 26, big ? 1.1 : 0.6, big ? 0.95 : 0.6, pan);
+      nz(big ? 1.3 : 0.75, 'lowpass', big ? 520 : 850, 0.6, big ? 0.95 : 0.65, pan);
+      for (let i = 0; i < (big ? 7 : 3); i++) nz(0.03, 'highpass', 2500 + Math.random() * 2000, 0.8, 0.12, pan, 0.08 + Math.random() * (big ? 0.7 : 0.3));
+    },
+    hit(pan) {                                  // MG rounds into sandbags: a dull tick, sometimes a ricochet
+      if (!ready() || !limit('hit', 35)) return;
+      nz(0.03, 'bandpass', 900, 1.2, 0.2, pan);
+      if (Math.random() < 0.18) tone('sine', 3200 + Math.random() * 900, 1300, 0.2, 0.05, pan);
+    },
+    servo(pan) {                                // the turret is traversed by hand: a short ratchet
+      if (!ready() || !limit('servo', 60)) return;
+      nz(0.035, 'bandpass', 2600, 6, 0.09, pan);
+      tone('square', 230, 280, 0.04, 0.025, pan);
+    },
+    ack(attack) {                               // order acknowledged: radio squelch + two pips
+      if (!ready()) return;
+      nz(0.05, 'bandpass', 2300, 3, 0.18, 0);
+      tone('square', attack ? 560 : 880, attack ? 520 : 880, 0.06, 0.05, 0, 0.04);
+      tone('square', attack ? 420 : 1175, attack ? 400 : 1175, 0.07, 0.05, 0, 0.12);
+    },
+    click() { if (ready()) tone('square', 1500, 1250, 0.025, 0.045, 0); },
+    engine(moving) {                            // continuous bed, louder with more tanks moving
+      if (!ac || !eng) return;
+      const k = on ? Math.min(1, moving / 3) : 0, t = ac.currentTime;
+      eng.g.gain.setTargetAtTime(moving ? 0.07 + 0.14 * k : 0, t, 0.25);
+      eng.o1.frequency.setTargetAtTime(38 + 7 * k, t, 0.4); eng.o2.frequency.setTargetAtTime(57.5 + 10 * k, t, 0.4);
+      eng.lfo.frequency.setTargetAtTime(moving ? 9 + 5 * k : 6, t, 0.3);
+    },
+  };
+})();
+const panOf = (x64) => Math.max(-0.85, Math.min(0.85, (x64 / FIELD_W) * 1.7 - 0.85));
+window.addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
+window.addEventListener('keydown', () => SFX.unlock(), { capture: true });
+
+// ---------------------------------------------------------------- sprites
+const SPR = {};                                     // key "f_hull_64" etc -> image; "..._shadow" -> opaque mask canvas
+function opaqueMask(img) {
+  // shadow sheets are black at ~45 %; stack them to a solid mask so hull + turret shadows merge without doubling
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); for (let i = 0; i < 10; i++) g.drawImage(img, 0, 0);
+  return c;
+}
+async function loadSprites() {
+  const jobs = [];
+  for (const v of ['f', 'm']) for (const n of [64, 128]) for (const p of ['hull', 'turret', 'wreck']) {
+    jobs.push(loadImg(`sprites/ft17_${v}_${p}_${n}px.png`).then((i) => { SPR[`${v}_${p}_${n}`] = i; }));
+    jobs.push(loadImg(`sprites/ft17_${v}_${p}_${n}px_shadow.png`).then((i) => { SPR[`${v}_${p}_${n}_shadow`] = opaqueMask(i); }));
+  }
+  await Promise.all(jobs);
+}
+function drawHull(ctx, v, n, dir, frame, x, y) { ctx.drawImage(SPR[`${v}_hull_${n}`], frame * n, dir * n, n, n, Math.round(x), Math.round(y), n, n); }
+function drawTur(ctx, v, n, dir, tf, x, y) { const t = LAYERS[n].tur; ctx.drawImage(SPR[`${v}_turret_${n}`], TFR.indexOf(tf) * t, dir * t, t, t, Math.round(x), Math.round(y), t, t); }
+function drawHullSh(ctx, v, n, dir, frame, x, y) { ctx.drawImage(SPR[`${v}_hull_${n}_shadow`], frame * n, dir * n, n, n, Math.round(x), Math.round(y), n, n); }
+function drawTurSh(ctx, v, n, dir, tf, x, y) { const t = LAYERS[n].tur; ctx.drawImage(SPR[`${v}_turret_${n}_shadow`], TFR.indexOf(tf) * t, dir * t, t, t, Math.round(x), Math.round(y), t, t); }
+function drawWreck(ctx, v, n, dir, x, y) { ctx.drawImage(SPR[`${v}_wreck_${n}`], 0, dir * n, n, n, Math.round(x), Math.round(y), n, n); }
+function drawWreckSh(ctx, v, n, dir, x, y) { ctx.drawImage(SPR[`${v}_wreck_${n}_shadow`], 0, dir * n, n, n, Math.round(x), Math.round(y), n, n); }
+function turretTL(v, n, hullDir, hx, hy) {
+  const L = LAYERS[n], a = L.anchor[v][ORDER[hullDir]];
+  return [Math.round(hx + a[0] - L.pivot[0]), Math.round(hy + a[1] - L.pivot[1])];
+}
+
+// ---------------------------------------------------------------- ground
+function makeGround(w, h, s, sd) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  seed = sd;
+  g.fillStyle = '#3e3428'; g.fillRect(0, 0, w, h);
+  const b = 2 * s;
+  for (let y = 0; y < h; y += b) for (let x = 0; x < w; x += b) {
+    const k = (rnd() - 0.5) * 16; g.fillStyle = `rgb(${62 + k},${52 + k},${40 + k * 0.8})`; g.fillRect(x, y, b, b);
+  }
+  const lo = document.createElement('canvas'); lo.width = Math.ceil(w / 18); lo.height = Math.ceil(h / 18);
+  const lg = lo.getContext('2d');
+  for (let y = 0; y < lo.height; y++) for (let x = 0; x < lo.width; x++) {
+    const k = rnd(); lg.fillStyle = k > 0.5 ? `rgba(160,140,100,${(k - 0.5) * 0.28})` : `rgba(10,8,5,${(0.5 - k) * 0.5})`; lg.fillRect(x, y, 1, 1);
+  }
+  g.imageSmoothingEnabled = true; g.drawImage(lo, 0, 0, w, h); g.imageSmoothingEnabled = false;
+  for (let i = 0; i < w * h / (260 * s * s); i++) {
+    const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
+    g.fillStyle = rnd() > 0.5 ? 'rgba(150,130,100,.55)' : 'rgba(20,16,10,.55)'; g.fillRect(x, y, 2 * s, s);
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- world
+const state = { n: 64, s: 1, shadow: true, auto: true, debug: false, attackMode: false, returnFire: true };
+let units = [], targets = [], shots = [], fx = [], nextId = 1, ground = null;
+function addUnit(v, gx, gy, dir) {
+  const u = { id: nextId++, v, gx, gy, hull: dir ?? 2, tur: dir ?? 2, dist: 0, move: null, target: null, spot: null, autoT: null,
+    seq: null, seqI: 0, seqT: 0, cool: 0, hullT: 0, turT: 0, sel: false, hp: 120, max: 120, dead: false, deadT: 0 };
+  units.push(u); return u;
+}
+function placeTargets() {
+  targets = [[372, 120], [410, 260], [338, 370], [250, 70]].map(([gx, gy], i) => ({ id: i, gx, gy, hp: 120, max: 120, alive: true, respawn: 0 }));
+}
+function resetWorld() {
+  units = []; shots = []; fx = [];
+  addUnit('f', 90, 150, 2); addUnit('f', 70, 230, 2); addUnit('m', 120, 320, 2); addUnit('m', 150, 400, 1);
+  placeTargets();
+  units[2].sel = true; units[2].target = targets[2];           // opening state: one male already engaging
+}
+const scr = (gx, gy) => [gx * state.s, gy * SIN_EL * state.s];
+const fromScr = (x, y) => [x / state.s, y / state.s / SIN_EL];
+
+// ---------------------------------------------------------------- simulation
+const SPEED = 13;           // ground px / s at 64 scale (about the FT's 7 km/h feel at this zoom)
+function inRange(u, t) { return Math.hypot(t.gx - u.gx, t.gy - u.gy) <= VARS[u.v].range; }
+function aimPoint(u) {
+  if (u.target && u.target.alive) return u.target;
+  if (u.spot) return u.spot;
+  if (u.autoT && u.autoT.alive && inRange(u, u.autoT)) return u.autoT;
+  return null;
+}
+const NEST_RANGE = 92, NEST_DMG = 4;
+function die(u) {
+  if (u.dead) return;
+  Object.assign(u, { dead: true, deadT: 0, sel: false, seq: null, move: null, target: null, spot: null, autoT: null, moving: false });
+  const x = u.gx, y = u.gy * SIN_EL;
+  fx.push({ k: 'boom', x, y: y - 2, t: 0, life: 0.9, big: true });
+  fx.push({ k: 'boom', x: x + 9, y: y - 7, t: -0.32, life: 0.7 });
+  fx.push({ k: 'boom', x: x - 8, y: y + 3, t: -0.66, life: 0.7 });
+  SFX.boom(panOf(x), true);
+  setTimeout(() => SFX.boom(panOf(x), false), 320); setTimeout(() => SFX.boom(panOf(x), false), 660);
+  refreshSel();
+}
+function update(dt) {
+  for (const t of targets) if (!t.alive && (t.respawn -= dt) <= 0) { t.alive = true; t.hp = t.max; }
+  // the sandbag nests fire back: 3-round MG bursts at the nearest tank in range
+  if (state.returnFire) for (const t of targets) {
+    if (!t.alive) continue;
+    t.cool = (t.cool ?? rnd()) - dt; if (t.cool > 0) continue;
+    let best = null, bd = NEST_RANGE;
+    for (const u of units) if (!u.dead) { const d = Math.hypot(u.gx - t.gx, u.gy - t.gy); if (d < bd) { bd = d; best = u; } }
+    if (!best) { t.cool = 0.3; t.burst = 0; continue; }
+    shots.push({ v: 'n', x: t.gx + 2, y: t.gy * SIN_EL - 11, tx: best.gx + (rnd() - 0.5) * 8, ty: best.gy * SIN_EL + (rnd() - 0.5) * 6, speed: 470, aim: best, done: false });
+    SFX.nest(panOf(t.gx));
+    t.burst = (t.burst ?? 0) + 1;
+    if (t.burst >= 3) { t.burst = 0; t.cool = 1.3; } else t.cool = 0.13;
+  }
+  for (const u of units) if (u.dead) u.deadT += dt;
+  units = units.filter((u) => !(u.dead && u.deadT > 45));
+  for (const u of units) {
+    if (u.dead) continue;
+    const V = VARS[u.v];
+    if (u.target && !u.target.alive) u.target = null;
+    if (state.auto && !u.target && !u.spot) {
+      if (!(u.autoT && u.autoT.alive && inRange(u, u.autoT))) {
+        u.autoT = null; let best = 1e9;
+        for (const t of targets) if (t.alive) { const d = Math.hypot(t.gx - u.gx, t.gy - u.gy); if (d <= V.range && d < best) { best = d; u.autoT = t; } }
+      }
+    } else if (!state.auto) u.autoT = null;
+    // where to drive: a move order, or into range of an ordered target
+    let dest = u.move;
+    if (u.target) dest = inRange(u, u.target) ? null : u.target;
+    if (u.spot && Math.hypot(u.spot.gx - u.gx, u.spot.gy - u.gy) > V.range) dest = u.spot; else if (u.spot) dest = null;
+    u.hullT -= dt; u.moving = false;
+    if (dest) {
+      const dx = dest.gx - u.gx, dy = dest.gy - u.gy, d = Math.hypot(dx, dy);
+      if (d < 1.5 && dest === u.move) { u.move = null; }
+      else {
+        const want = dirFromVec(dx, dy);
+        if (u.hull !== want && u.hullT <= 0) { u.hull = turnToward(u.hull, want); u.hullT = 0.11; }
+        if (dirDiff(u.hull, want) <= 1) {
+          const step = Math.min(d, SPEED * dt * (u.hull === want ? 1 : 0.5));
+          u.gx += dx / d * step; u.gy += dy / d * step; u.dist += step; u.moving = step > 0.001;
+        }
+      }
+    }
+    // turret: its own facing, one 45 deg step at a time
+    const aim = aimPoint(u);
+    const wantT = aim ? dirFromVec(aim.gx - u.gx, aim.gy - u.gy) : u.hull;
+    u.turT -= dt;
+    if (u.tur !== wantT && u.turT <= 0 && !u.seq) { u.tur = turnToward(u.tur, wantT); u.turT = 0.085; SFX.servo(panOf(u.gx)); }
+    // fire
+    u.cool -= dt;
+    if (u.seq) {
+      u.seqT += dt * 1000;
+      while (u.seq && u.seqT >= V.seqMs) {
+        u.seqT -= V.seqMs; u.seqI++;
+        if (u.seqI >= V.seq.length) { u.seq = null; u.cool = V.cool; break; }
+        if (V.shotAt.includes(u.seqI)) shoot(u, u.seq);
+      }
+    } else if (aim && u.tur === wantT && u.cool <= 0 && Math.hypot(aim.gx - u.gx, aim.gy - u.gy) <= V.range) {
+      u.seq = aim; u.seqI = 0; u.seqT = 0; shoot(u, aim);
+    }
+  }
+  // keep tanks from stacking
+  for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
+    if (units[i].dead || units[j].dead) continue;
+    const a = units[i], b = units[j], dx = b.gx - a.gx, dy = b.gy - a.gy, d = Math.hypot(dx, dy) || 0.01;
+    if (d < 34) { const p = (34 - d) / 2 * Math.min(1, dt * 8); a.gx -= dx / d * p; a.gy -= dy / d * p; b.gx += dx / d * p; b.gy += dy / d * p; }
+  }
+  for (const u of units) { u.gx = Math.max(16, Math.min(FIELD_W - 16, u.gx)); u.gy = Math.max(30, Math.min(GROUND_H - 20, u.gy)); }
+  for (const p of shots) {
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt;
+    if (d <= st) { p.done = true; impact(p); } else { p.x += dx / d * st; p.y += dy / d * st; }
+  }
+  shots = shots.filter((p) => !p.done);
+  for (const e of fx) e.t += dt;
+  fx = fx.filter((e) => e.t < e.life);
+}
+function muzzleScr(u) {
+  const n = 64, L = LAYERS[n], a = L.anchor[u.v][ORDER[u.hull]];
+  const [sx, sy] = [u.gx, u.gy * SIN_EL];
+  const [vx, vy] = vecFromDir(u.tur), m = VARS[u.v].muzzle;
+  return [sx - n / 2 + a[0] + vx * m, sy - n / 2 + a[1] + vy * m * SIN_EL];
+}
+function shoot(u, aim) {
+  const [mx, my] = muzzleScr(u);
+  const tx = aim.gx + (rnd() - 0.5) * (u.v === 'f' ? 8 : 4), ty = aim.gy * SIN_EL + (rnd() - 0.5) * 5 - 4;
+  shots.push({ v: u.v, x: mx, y: my, tx, ty, speed: u.v === 'f' ? 520 : 300, aim, done: false });
+  SFX.weapon(u.v, panOf(mx));
+}
+function impact(p) {
+  if (p.v === 'n') {                                   // nest MG round on a tank
+    fx.push({ k: 'spark', x: p.tx, y: p.ty, t: 0, life: 0.16 }); SFX.hit(panOf(p.tx));
+    const u = p.aim; if (u && !u.dead) { u.hp -= NEST_DMG; if (u.hp <= 0) die(u); }
+    return;
+  }
+  const V = VARS[p.v], t = p.aim;
+  if (p.v === 'm') { fx.push({ k: 'boom', x: p.tx, y: p.ty, t: 0, life: 0.6 }); SFX.boom(panOf(p.tx), false); }
+  else { fx.push({ k: 'spark', x: p.tx, y: p.ty, t: 0, life: 0.18 }); SFX.hit(panOf(p.tx)); }
+  const hit = p.v === 'm' ? targets.filter((q) => q.alive && Math.hypot(q.gx - p.tx, q.gy * SIN_EL - p.ty) < 16)
+    : (t && t.hp !== undefined && t.alive ? [t] : []);
+  for (const q of hit) {
+    q.hp -= V.dmg;
+    if (q.hp <= 0) { q.alive = false; q.respawn = 6; fx.push({ k: 'boom', x: q.gx, y: q.gy * SIN_EL - 2, t: 0, life: 0.8, big: true }); SFX.boom(panOf(q.gx), true); }
+  }
+}
+
+// ---------------------------------------------------------------- drawing
+const cv = $('field'), ctx = cv.getContext('2d');
+const shadowCv = document.createElement('canvas'), sctx = shadowCv.getContext('2d');
+let drag = null;
+function drawTarget(g, t) {
+  const s = state.s, [x, y] = scr(t.gx, t.gy);
+  if (!t.alive) { g.fillStyle = '#211b13'; disc(g, x, y, 11 * s, 5 * s); g.fillStyle = '#2d251b'; disc(g, x, y - s, 7 * s, 3 * s); return; }
+  for (let i = 0; i < 9; i++) {
+    const a = 2 * Math.PI * i / 9, bx = x + 11 * s * Math.cos(a), by = y + 5.5 * s * Math.sin(a);
+    g.fillStyle = '#2a2117'; disc(g, bx, by + s, 4 * s, 2 * s);
+    g.fillStyle = i % 2 ? '#a48d5e' : '#968052'; disc(g, bx, by, 4 * s, 2 * s);
+    g.fillStyle = '#c2aa77'; g.fillRect(Math.round(bx - 2 * s), Math.round(by - s), 2 * s, s);
+  }
+  g.fillStyle = '#4a3f30'; g.fillRect(Math.round(x - s), Math.round(y - 14 * s), s, 12 * s);
+  g.fillStyle = '#c63c2c'; g.fillRect(Math.round(x), Math.round(y - 14 * s), 7 * s, 4 * s);
+  const w = 22 * s, f = Math.max(0, t.hp / t.max);
+  g.fillStyle = '#000'; g.fillRect(Math.round(x - w / 2) - 1, Math.round(y - 19 * s) - 1, w + 2, 2 * s + 2);
+  g.fillStyle = f > 0.5 ? '#3fbf4a' : f > 0.25 ? '#d8c03a' : '#d8452e'; g.fillRect(Math.round(x - w / 2), Math.round(y - 19 * s), Math.round(w * f), 2 * s);
+}
+function render() {
+  const n = state.n, s = state.s, W = cv.width, H = cv.height, L = LAYERS[n];
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(ground, 0, 0);
+  for (const t of targets) drawTarget(ctx, t);
+  const wrecks = units.filter((u) => u.dead).map((u) => { const [x, y] = scr(u.gx, u.gy); return { u, x, y, hx: x - n / 2, hy: y - n / 2, a: Math.max(0, Math.min(1, (45 - u.deadT) / 5)) }; });
+  const pose = units.filter((u) => !u.dead).map((u) => {
+    const [x, y] = scr(u.gx, u.gy), hx = x - n / 2, hy = y - n / 2;
+    const tf = u.seq ? VARS[u.v].seq[u.seqI] ?? 'idle' : 'idle';
+    return { u, x, y, hx, hy, tf, frame: Math.floor(u.dist / STEP_PX) % 4, tt: turretTL(u.v, n, u.hull, hx, hy) };
+  }).sort((a, b) => a.y - b.y);
+  // shadows: one merged layer
+  if (state.shadow) {
+    if (shadowCv.width !== W || shadowCv.height !== H) { shadowCv.width = W; shadowCv.height = H; }
+    sctx.clearRect(0, 0, W, H);
+    for (const w of wrecks) if (w.a >= 1) drawWreckSh(sctx, w.u.v, n, w.u.hull, w.hx, w.hy);
+    for (const p of pose) { drawHullSh(sctx, p.u.v, n, p.u.hull, p.frame, p.hx, p.hy); drawTurSh(sctx, p.u.v, n, p.u.tur, p.tf, p.tt[0], p.tt[1]); }
+    ctx.globalAlpha = 0.45; ctx.drawImage(shadowCv, 0, 0); ctx.globalAlpha = 1;
+  }
+  for (const w of wrecks) { ctx.globalAlpha = w.a; drawWreck(ctx, w.u.v, n, w.u.hull, w.hx, w.hy); ctx.globalAlpha = 1; }
+  for (const p of pose) if (p.u.sel) { ctx.fillStyle = '#74d66b'; ring(ctx, p.x, p.y + 6 * s, 20 * s, 20 * s * SIN_EL * 0.75); }
+  for (const p of pose) {
+    drawHull(ctx, p.u.v, n, p.u.hull, p.frame, p.hx, p.hy);
+    drawTur(ctx, p.u.v, n, p.u.tur, p.tf, p.tt[0], p.tt[1]);
+    if (state.debug) {
+      ctx.strokeStyle = 'rgba(214,164,67,.8)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(p.hx) + .5, Math.round(p.hy) + .5, n - 1, n - 1);
+      ctx.strokeStyle = 'rgba(116,214,107,.8)'; ctx.strokeRect(p.tt[0] + .5, p.tt[1] + .5, L.tur - 1, L.tur - 1);
+      const a = L.anchor[p.u.v][ORDER[p.u.hull]]; ctx.fillStyle = '#ff4fd8';
+      ctx.fillRect(Math.round(p.hx + a[0]) - s, Math.round(p.hy + a[1]), 2 * s + 1, 1); ctx.fillRect(Math.round(p.hx + a[0]), Math.round(p.hy + a[1]) - s, 1, 2 * s + 1);
+      ctx.fillStyle = 'rgba(226,88,59,.18)'; const r = VARS[p.u.v].range * s; ring(ctx, p.x, p.y, r, r * SIN_EL);
+    }
+  }
+  // health bars (selected or hurt), SC-style segmented strip under the tank
+  for (const p of pose) {
+    const u = p.u; if (!u.sel && u.hp >= u.max) continue;
+    const w = 24 * s, f = Math.max(0, u.hp / u.max), bx = Math.round(p.x - w / 2), by = Math.round(p.y + 15 * s);
+    ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, w + 2, 2 * s + 2);
+    ctx.fillStyle = f > 0.5 ? '#3fbf4a' : f > 0.25 ? '#d8c03a' : '#d8452e'; ctx.fillRect(bx, by, Math.round(w * f), 2 * s);
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 4 * s; i < w; i += 4 * s) ctx.fillRect(bx + i, by, 1, 2 * s);
+  }
+  // wrecks: fire for the first seconds, then a thinning smoke column
+  for (const w of wrecks) {
+    const T = w.u.deadT, cx = w.x, cy = w.y - 4 * s;
+    if (T < 9) for (let i = 0; i < 4; i++) {
+      const f = (T * 3 + i / 4) % 1, a = (1 - f) * Math.min(1, (9 - T) / 3);
+      ctx.fillStyle = `rgba(255,${150 + 80 * (1 - f) | 0},40,${a})`;
+      disc(ctx, cx + Math.sin(i * 2.1 + T * 5) * 3 * s, cy - f * 9 * s, (2.2 - f) * s, (1.8 - f) * s);
+    }
+    const dens = Math.min(1, (40 - T) / 10) * w.a;
+    for (let i = 0; i < 7; i++) {
+      const f = (T * 0.32 + i / 7) % 1, r = (2.5 + f * 7) * s;
+      ctx.fillStyle = `rgba(${44 + f * 40 | 0},${40 + f * 38 | 0},${36 + f * 34 | 0},${0.55 * (1 - f) * dens})`;
+      disc(ctx, cx + f * 10 * s + Math.sin(i * 1.7 + T) * 2 * s, cy - f * 34 * s, r, r * 0.8);
+    }
+  }
+  for (const p of shots) {
+    const x = p.x * s, y = p.y * s;
+    if (p.v === 'n') { ctx.fillStyle = '#ffb08a'; ctx.fillRect(Math.round(x), Math.round(y), 2 * s, s); }
+    else if (p.v === 'f') { ctx.fillStyle = '#ffe58a'; ctx.fillRect(Math.round(x), Math.round(y), 2 * s, s); }
+    else { ctx.fillStyle = '#fff2c0'; ctx.fillRect(Math.round(x) - s, Math.round(y) - s, 2 * s, 2 * s); ctx.fillStyle = 'rgba(255,170,60,.6)'; ctx.fillRect(Math.round(x) - 2 * s, Math.round(y), s, s); }
+  }
+  for (const e of fx) {
+    if (e.t < 0) continue;                              // a delayed secondary blast not started yet
+    const x = e.x * s, y = e.y * s, k = e.t / e.life;
+    if (e.k === 'spark') {
+      ctx.fillStyle = k < 0.5 ? '#fff6c8' : '#e0a040';
+      for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(x + (rnd() - 0.5) * 6 * s), Math.round(y + (rnd() - 0.5) * 4 * s), s, s);
+      ctx.fillStyle = 'rgba(120,100,70,.7)'; ctx.fillRect(Math.round(x), Math.round(y + s), s, s);
+    } else {
+      const R = (e.big ? 14 : 8) * s;
+      if (k < 0.35) { const q = k / 0.35; ctx.fillStyle = '#ffb444'; disc(ctx, x, y, R * (0.4 + q), R * (0.4 + q) * 0.7); ctx.fillStyle = '#fff1b8'; disc(ctx, x, y, R * (0.3 + q * 0.4), R * (0.3 + q * 0.4) * 0.7); }
+      else { const q = (k - 0.35) / 0.65; ctx.fillStyle = `rgba(70,62,52,${0.8 * (1 - q)})`; disc(ctx, x, y - q * 8 * s, R * (1.2 + q * 0.6), R * (0.8 + q * 0.4)); ctx.fillStyle = `rgba(232,110,40,${0.6 * (1 - q * 2)})`; if (q < 0.5) disc(ctx, x, y, R * 0.5, R * 0.35); }
+    }
+  }
+  if (drag && drag.box) {
+    ctx.strokeStyle = '#74d66b'; ctx.lineWidth = 1;
+    const x0 = Math.min(drag.x0, drag.x1), y0 = Math.min(drag.y0, drag.y1);
+    ctx.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(Math.abs(drag.x1 - drag.x0)), Math.round(Math.abs(drag.y1 - drag.y0)));
+  }
+}
+
+// ---------------------------------------------------------------- input
+function canvasXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+function unitAt(x, y) { let best = null, bd = 22 * state.s; for (const u of units) { if (u.dead) continue; const [sx, sy] = scr(u.gx, u.gy); const d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = u; } } return best; }
+function targetAt(x, y) { for (const t of targets) { if (!t.alive) continue; const [sx, sy] = scr(t.gx, t.gy); if (Math.abs(sx - x) < 16 * state.s && Math.abs(sy - 4 * state.s - y) < 13 * state.s) return t; } return null; }
+function command(x, y) {
+  const sel = units.filter((u) => u.sel); if (!sel.length) return false;
+  const t = targetAt(x, y), [gx, gy] = fromScr(x, y);
+  sel.forEach((u, i) => {
+    u.autoT = null;
+    if (t) { u.target = t; u.move = null; u.spot = null; }
+    else if (state.attackMode) { u.spot = { gx, gy, alive: true }; u.target = null; u.move = null; }
+    else {
+      const c = Math.ceil(Math.sqrt(sel.length)), ox = (i % c - (c - 1) / 2) * 30, oy = (Math.floor(i / c) - (Math.ceil(sel.length / c) - 1) / 2) * 30;
+      u.move = { gx: gx + ox, gy: gy + oy }; u.target = null; u.spot = null;
+    }
+  });
+  ping = { x, y, t: 0, attack: !!t || state.attackMode };
+  SFX.ack(ping.attack);
+  setAttack(false);
+  return true;
+}
+let ping = null;
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+cv.addEventListener('pointerdown', (e) => {
+  const [x, y] = canvasXY(e); cv.setPointerCapture(e.pointerId);
+  drag = { x0: x, y0: y, x1: x, y1: y, box: false, btn: e.button, touch: e.pointerType !== 'mouse', shift: e.shiftKey };
+});
+cv.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = canvasXY(e); drag.x1 = x; drag.y1 = y; if (drag.btn === 0 && Math.hypot(x - drag.x0, y - drag.y0) > 6 && !state.attackMode) drag.box = true; });
+cv.addEventListener('pointerup', (e) => {
+  if (!drag) return; const d = drag; drag = null; const [x, y] = [d.x1, d.y1];
+  if (d.box) {
+    const x0 = Math.min(d.x0, x), x1 = Math.max(d.x0, x), y0 = Math.min(d.y0, y), y1 = Math.max(d.y0, y);
+    for (const u of units) { if (u.dead) continue; const [sx, sy] = scr(u.gx, u.gy); const inside = sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1; u.sel = inside || (d.shift && u.sel); }
+    if (units.some((o) => o.sel)) SFX.click();
+    refreshSel(); return;
+  }
+  if (d.btn === 2) { command(x, y); return; }
+  const u = unitAt(x, y);
+  if (state.attackMode) { command(x, y); return; }
+  if (u) { if (!d.shift) units.forEach((o) => { o.sel = false; }); u.sel = !(d.shift && u.sel) || !d.shift; SFX.click(); refreshSel(); return; }
+  const t = targetAt(x, y);
+  if (t && units.some((o) => o.sel)) { command(x, y); return; }
+  if (d.touch && units.some((o) => o.sel)) { command(x, y); return; }
+  units.forEach((o) => { o.sel = false; }); refreshSel();
+});
+function setAttack(on) { state.attackMode = on; $('cmdAttack').setAttribute('aria-pressed', on); cv.classList.toggle('attack', on); }
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input,select,textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a') setAttack(!state.attackMode);
+  else if (k === 's') stopSel();
+  else if (k === 'escape') { setAttack(false); units.forEach((o) => { o.sel = false; }); refreshSel(); }
+});
+function stopSel() { for (const u of units) if (u.sel) { u.move = null; u.target = null; u.spot = null; u.autoT = null; } }
+
+// ---------------------------------------------------------------- panel
+function setSize(n) {
+  state.n = n; state.s = n / 64;
+  cv.width = FIELD_W * state.s; cv.height = FIELD_H * state.s;
+  ground = makeGround(cv.width, cv.height, state.s, 11);
+  $('sz64').setAttribute('aria-pressed', n === 64); $('sz128').setAttribute('aria-pressed', n === 128);
+  fit(); renderSheets(); renderInspector(); dumpAnchors();
+}
+function fit() {
+  const avail = $('fieldBox').clientWidth, z = avail >= cv.width ? Math.floor(avail / cv.width) : avail / cv.width;
+  cv.style.width = cv.width * z + 'px'; cv.style.height = cv.height * z + 'px';
+}
+new ResizeObserver(fit).observe($('fieldBox'));
+$('sz64').onclick = () => setSize(64); $('sz128').onclick = () => setSize(128);
+$('optShadow').onchange = (e) => { state.shadow = e.target.checked; renderInspector(); };
+$('optAuto').onchange = (e) => { state.auto = e.target.checked; };
+$('optDebug').onchange = (e) => { state.debug = e.target.checked; renderInspector(); };
+$('sndOn').onclick = () => {
+  SFX.on = !SFX.on; const b = $('sndOn'); b.setAttribute('aria-pressed', SFX.on); b.textContent = SFX.on ? '소리 켜짐' : '소리 꺼짐';
+  if (SFX.on) SFX.click();
+};
+$('sndVol').oninput = (e) => { SFX.volume = e.target.value / 100; };
+$('cmdAttack').onclick = () => setAttack(!state.attackMode);
+$('cmdStop').onclick = stopSel;
+$('cmdAll').onclick = () => { units.forEach((u) => { u.sel = !u.dead; }); refreshSel(); };
+$('cmdKill').onclick = () => { units.filter((u) => u.sel).forEach(die); };
+$('optReturn').onchange = (e) => { state.returnFire = e.target.checked; };
+$('addF').onclick = () => { const u = addUnit('f', 40 + rnd() * 60, 80 + rnd() * 300, 2); units.forEach((o) => { o.sel = false; }); u.sel = true; refreshSel(); };
+$('addM').onclick = () => { const u = addUnit('m', 40 + rnd() * 60, 80 + rnd() * 300, 2); units.forEach((o) => { o.sel = false; }); u.sel = true; refreshSel(); };
+$('resetT').onclick = placeTargets;
+function refreshSel() {
+  const sel = units.filter((u) => u.sel), box = $('selList');
+  if (!sel.length) { box.innerHTML = '<div class="empty">전차를 클릭하거나 드래그로 묶어 선택하세요.</div>'; return; }
+  box.innerHTML = sel.slice(0, 6).map((u) => `<div class="u" data-id="${u.id}"></div>`).join('') + (sel.length > 6 ? `<div class="empty">외 ${sel.length - 6}대</div>` : '');
+  updateSel();
+}
+function updateSel() {
+  for (const el of document.querySelectorAll('#selList .u')) {
+    const u = units.find((o) => o.id === +el.dataset.id); if (!u) continue;
+    const V = VARS[u.v], tf = u.seq ? V.seq[u.seqI] ?? 'idle' : 'idle';
+    const job = u.target ? '표적 공격' : u.spot ? '지점 사격' : u.move ? '이동' : u.autoT ? '자동 교전' : '대기';
+    el.innerHTML = `<b>FT-17 ${V.name} #${u.id}</b><span>${V.arm} · ${job} · 내구 ${Math.max(0, u.hp)}/${u.max}</span><span>차체 ${ORDER[u.hull]} · 주행 ${Math.floor(u.dist / STEP_PX) % 4} │ 포탑 ${ORDER[u.tur]} · ${tf}</span>`;
+  }
+  const n = units.filter((u) => !u.dead).length, eng = units.filter((u) => u.seq).length, alive = targets.filter((t) => t.alive).length;
+  $('status').innerHTML = `<span>전차 <b>${n}</b></span><span>잔해 <b>${units.length - n}</b></span><span>사격 중 <b>${eng}</b></span><span>표적 <b>${alive}/${targets.length}</b></span><span>스프라이트 <b>${state.n}px</b></span>` + (state.attackMode ? '<span class="mode-a">공격 지점 지정 — 땅을 클릭</span>' : '');
+}
+
+// ---------------------------------------------------------------- inspector
+const insp = { v: 'f', hull: 2, frame: 0, tur: 3, tf: 'idle', drive: false, fire: false, spin: false, t: 0 };
+const ictx = $('insp').getContext('2d');
+let inspGround = null;
+function compass(el, key) {
+  const pos = { NW: 0, N: 1, NE: 2, W: 3, E: 5, SW: 6, S: 7, SE: 8 };
+  el.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const name = Object.keys(pos).find((k) => pos[k] === i);
+    const b = document.createElement('button');
+    if (!name) { b.className = 'hub'; b.textContent = key === 'hull' ? '차체' : '포탑'; b.tabIndex = -1; b.disabled = true; }
+    else { b.textContent = name; b.onclick = () => { insp[key] = ORDER.indexOf(name); insp.spin = key === 'tur' ? false : insp.spin; syncInsp(); }; b.dataset.d = name; }
+    el.appendChild(b);
+  }
+}
+compass($('cHull'), 'hull'); compass($('cTur'), 'tur');
+$('fDrive').innerHTML = [0, 1, 2, 3].map((i) => `<button data-f="${i}">${i}</button>`).join('');
+$('fTur').innerHTML = TFR.map((f) => `<button data-t="${f}">${f}</button>`).join('');
+$('fDrive').onclick = (e) => { const b = e.target.closest('button'); if (b) { insp.frame = +b.dataset.f; insp.drive = false; syncInsp(); } };
+$('fTur').onclick = (e) => { const b = e.target.closest('button'); if (b) { insp.tf = b.dataset.t; insp.fire = false; syncInsp(); } };
+$('ivF').onclick = () => { insp.v = 'f'; syncInsp(); renderSheets(); };
+$('ivM').onclick = () => { insp.v = 'm'; syncInsp(); renderSheets(); };
+$('isLive').onclick = () => { insp.dead = false; syncInsp(); };
+$('isDead').onclick = () => { insp.dead = true; syncInsp(); };
+$('pDrive').onclick = () => { insp.drive = !insp.drive; syncInsp(); };
+$('pFire').onclick = () => { insp.fire = !insp.fire; syncInsp(); };
+$('pSpin').onclick = () => { insp.spin = !insp.spin; syncInsp(); };
+function syncInsp() {
+  $('ivF').setAttribute('aria-pressed', insp.v === 'f'); $('ivM').setAttribute('aria-pressed', insp.v === 'm');
+  $('isLive').setAttribute('aria-pressed', !insp.dead); $('isDead').setAttribute('aria-pressed', !!insp.dead);
+  for (const b of $('cHull').querySelectorAll('button[data-d]')) b.setAttribute('aria-pressed', ORDER[insp.hull] === b.dataset.d);
+  for (const b of $('cTur').querySelectorAll('button[data-d]')) b.setAttribute('aria-pressed', ORDER[insp.tur] === b.dataset.d);
+  for (const b of $('fDrive').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.f === insp.frame);
+  for (const b of $('fTur').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.t === insp.tf);
+  $('pDrive').setAttribute('aria-pressed', insp.drive); $('pFire').setAttribute('aria-pressed', insp.fire); $('pSpin').setAttribute('aria-pressed', insp.spin);
+  renderInspector();
+}
+function renderInspector() {
+  const n = state.n, L = LAYERS[n], z = n === 64 ? 4 : 2, pad = Math.round(n * 0.42), W = n + 2 * pad;
+  const c = $('insp'); if (c.width !== W * z || insp.gn !== n) { c.width = W * z; c.height = W * z; inspGround = makeGround(W, W, state.s, 3); insp.gn = n; }
+  if (!SPR.f_hull_64) return;
+  const off = document.createElement('canvas'); off.width = W; off.height = W; const g = off.getContext('2d');
+  g.drawImage(inspGround, 0, 0);
+  const hx = pad, hy = pad, tt = turretTL(insp.v, n, insp.hull, hx, hy);
+  if (state.shadow) {
+    const sh = document.createElement('canvas'); sh.width = W; sh.height = W; const s2 = sh.getContext('2d');
+    if (insp.dead) drawWreckSh(s2, insp.v, n, insp.hull, hx, hy);
+    else { drawHullSh(s2, insp.v, n, insp.hull, insp.frame, hx, hy); drawTurSh(s2, insp.v, n, insp.tur, insp.tf, tt[0], tt[1]); }
+    g.globalAlpha = 0.45; g.drawImage(sh, 0, 0); g.globalAlpha = 1;
+  }
+  if (insp.dead) drawWreck(g, insp.v, n, insp.hull, hx, hy);
+  else { drawHull(g, insp.v, n, insp.hull, insp.frame, hx, hy); drawTur(g, insp.v, n, insp.tur, insp.tf, tt[0], tt[1]); }
+  ictx.imageSmoothingEnabled = false; ictx.drawImage(off, 0, 0, W * z, W * z);
+  if (state.debug) {
+    ictx.lineWidth = 1; ictx.strokeStyle = 'rgba(214,164,67,.9)'; ictx.strokeRect(hx * z + .5, hy * z + .5, n * z - 1, n * z - 1);
+    ictx.strokeStyle = 'rgba(116,214,107,.9)'; ictx.strokeRect(tt[0] * z + .5, tt[1] * z + .5, L.tur * z - 1, L.tur * z - 1);
+    const a = L.anchor[insp.v][ORDER[insp.hull]]; ictx.fillStyle = '#ff4fd8'; ictx.fillRect((hx + a[0]) * z - 6, (hy + a[1]) * z, 13, 1); ictx.fillRect((hx + a[0]) * z, (hy + a[1]) * z - 6, 1, 13);
+  }
+  const a = L.anchor[insp.v][ORDER[insp.hull]];
+  $('readout').textContent =
+    `전차        FT-17 ${VARS[insp.v].name} (${VARS[insp.v].arm})\n` +
+    `차체        ${ORDER[insp.hull]}  주행 ${insp.frame}   시트 칸 (${insp.frame}, ${insp.hull})  ${n}×${n}\n` +
+    `포탑        ${ORDER[insp.tur]}  ${insp.tf.padEnd(5)}   시트 칸 (${TFR.indexOf(insp.tf)}, ${insp.tur})  ${L.tur}×${L.tur}\n` +
+    `앵커        (${a[0].toFixed(2)}, ${a[1].toFixed(2)})  − 중심 (${L.pivot[0]}, ${L.pivot[1]})\n` +
+    `포탑 위치   차체 기준 (${tt[0] - hx}, ${tt[1] - hy})`;
+}
+function renderSheets() {
+  const n = state.n, v = insp.v, z = n === 64 ? 2 : 1;
+  const NAME = { hull: '차체 · 주행 0–3', turret: '포탑 · idle / fire0–2', wreck: '파괴 · 1프레임' };
+  $('sheets').innerHTML = ['hull', 'turret', 'wreck'].map((p) => {
+    const w = (p === 'turret' ? LAYERS[n].tur * 4 : p === 'hull' ? n * 4 : n) * z;
+    return `<figure><img src="sprites/ft17_${v}_${p}_${n}px.png" width="${w}" alt="${VARS[v].name} ${NAME[p]} ${n}px 시트"><figcaption>${NAME[p]} · ${n}px</figcaption></figure>`;
+  }).join('');
+}
+function dumpAnchors() {
+  const n = state.n, L = LAYERS[n];
+  const rows = ORDER.map((d) => `  ${d.padEnd(3)}  암컷 (${L.anchor.f[d].map((x) => x.toFixed(2).padStart(6)).join(',')})   수컷 (${L.anchor.m[d].map((x) => x.toFixed(2).padStart(6)).join(',')})`).join('\n');
+  $('anchorDump').textContent = `${n}px — 차체 ${L.hull}×${L.hull}, 포탑 ${L.tur}×${L.tur}, 포탑 중심 (${L.pivot.join(', ')})\n차체 방향별 앵커 (포탑 회전축의 차체 프레임 안 위치)\n${rows}`;
+}
+
+// ---------------------------------------------------------------- loop
+let last = 0, uiT = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
+  update(dt); render();
+  SFX.engine(units.filter((u) => u.moving).length);
+  if (ping) { ping.t += dt; const s = state.s; ctx.fillStyle = ping.attack ? '#e2583b' : '#74d66b'; const r = (4 + ping.t * 20) * s; ring(ctx, ping.x, ping.y, r, r * 0.6); if (ping.t > 0.35) ping = null; }
+  uiT += dt; if (uiT > 0.2) { uiT = 0; updateSel(); }
+  insp.t += dt;
+  if ((insp.drive || insp.fire || insp.spin) && insp.t > 0.09) {
+    insp.t = 0;
+    if (insp.drive) insp.frame = (insp.frame + 1) % 4;
+    if (insp.fire) {
+      const V = VARS[insp.v], seq = V.seq.concat(['idle', 'idle', 'idle']);
+      insp.fireI = ((insp.fireI ?? -1) + 1) % seq.length; insp.tf = seq[insp.fireI];
+      if (V.shotAt.includes(insp.fireI)) SFX.weapon(insp.v, 0);
+    }
+    if (insp.spin) { insp.spinC = ((insp.spinC ?? 0) + 1) % 4; if (insp.spinC === 0) insp.tur = (insp.tur + 1) % 8; }
+    syncInsp();
+  }
+  requestAnimationFrame(loop);
+}
+
+(async function start() {
+  try { await loadSprites(); }
+  catch (err) { $('status').innerHTML = `<span style="color:var(--danger)">스프라이트를 불러오지 못했습니다: ${err.message}. 페이지를 새로 고쳐 보세요.</span>`; return; }
+  resetWorld(); setSize(64); syncInsp(); refreshSel();
+  requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>
